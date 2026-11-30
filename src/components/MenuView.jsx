@@ -16,12 +16,15 @@ export default function MenuView({
   selected,
   linkedMembers = [],
   onSelectMeal,
+  onSelectFastingDay,
+  onSetMenuMode,
   onSyncMenu,
   isSyncing,
   isOffline
 }) {
   const { t } = useLanguage();
-  const [mode, setMode] = useState('regular'); // 'regular' | 'fasting'
+  const isFastingActive = selected?.mode === 'fasting';
+  const [mode, setMode] = useState(() => (isFastingActive ? 'fasting' : 'regular')); // 'regular' | 'fasting'
   // Все блоки приёмов пищи (включая Завтрак) закрыты по умолчанию при открытии страницы
   const [openSection, setOpenSection] = useState(null);
 
@@ -30,26 +33,33 @@ export default function MenuView({
   if (!metrics) return null;
 
   const { targetKcal, scale } = metrics;
+  const fastDays = menuData?.menu?.fastDays || [];
+  const activeFastDay = isFastingActive
+    ? fastDays.find((fd) => Number(fd.number) === Number(selected?.fastDay)) || fastDays[0] || null
+    : null;
 
   const resolveDish = (list, num) =>
     list.find((d) => Number(d.number) === Number(num)) || list[0] || null;
 
-  // Суммируем КБЖУ вашего выбранного рациона на день
-  const totals = MEAL_SECTIONS.reduce(
-    (acc, sec) => {
-      const list = menuData?.menu?.[sec.key] || [];
-      const chosen = resolveDish(list, selected?.[sec.key]);
-      if (!chosen) return acc;
-      const scaled = scaleMacros(chosen, scale);
-      return {
-        kcal: acc.kcal + scaled.kcal,
-        protein: acc.protein + scaled.protein,
-        fat: acc.fat + scaled.fat,
-        carbs: acc.carbs + scaled.carbs
-      };
-    },
-    { kcal: 0, protein: 0, fat: 0, carbs: 0 }
-  );
+  // Суммируем КБЖУ вашего выбранного рациона на день (обычного или разгрузочного)
+  const totals =
+    isFastingActive && activeFastDay
+      ? scaleMacros(activeFastDay, scale)
+      : MEAL_SECTIONS.reduce(
+        (acc, sec) => {
+          const list = menuData?.menu?.[sec.key] || [];
+          const chosen = resolveDish(list, selected?.[sec.key]);
+          if (!chosen) return acc;
+          const scaled = scaleMacros(chosen, scale);
+          return {
+            kcal: acc.kcal + scaled.kcal,
+            protein: acc.protein + scaled.protein,
+            fat: acc.fat + scaled.fat,
+            carbs: acc.carbs + scaled.carbs
+          };
+        },
+        { kcal: 0, protein: 0, fat: 0, carbs: 0 }
+      );
 
   const progressPct = Math.min(100, Math.round((totals.kcal / targetKcal) * 100));
 
@@ -59,7 +69,14 @@ export default function MenuView({
       <div className="bg-linear-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-3xl p-5 shadow-xl border border-slate-800">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <span className="text-xs font-medium text-emerald-400">{t('menu.ration')} • {profile.name}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-medium text-emerald-400">{t('menu.ration')} • {profile.name}</span>
+              {isFastingActive && activeFastDay && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                  <Sparkles className="w-3 h-3" /> {t('menu.fastingActiveBadge', { number: activeFastDay.number })}
+                </span>
+              )}
+            </div>
             <h2 className="text-2xl font-extrabold tracking-tight mt-0.5">
               {totals.kcal} <span className="text-sm font-normal text-slate-400">/ {targetKcal} {t('common.kcal')}</span>
             </h2>
@@ -104,20 +121,22 @@ export default function MenuView({
       <div className="bg-slate-200/70 dark:bg-slate-900 p-1 rounded-2xl grid grid-cols-2 gap-1 border border-transparent dark:border-slate-800">
         <button
           onClick={() => setMode('regular')}
-          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${mode === 'regular'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${mode === 'regular'
+            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
+          {!isFastingActive && <span className="w-2 h-2 rounded-full bg-emerald-500" />}
           {t('menu.dayConstructor')}
         </button>
         <button
           onClick={() => setMode('fasting')}
-          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${mode === 'fasting'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${mode === 'fasting'
+            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
         >
+          {isFastingActive && <span className="w-2 h-2 rounded-full bg-amber-500" />}
           {t('menu.fastingDay')}
         </button>
       </div>
@@ -133,6 +152,18 @@ export default function MenuView({
 
       {mode === 'regular' ? (
         <div key="regular-mode" className="animate-tab-enter space-y-3">
+          {isFastingActive && activeFastDay && (
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+              <span>{t('menu.fastingCurrentlyActive', { number: activeFastDay.number })}</span>
+              <button
+                type="button"
+                onClick={() => onSetMenuMode?.('regular')}
+                className="tap-spring shrink-0 font-bold text-amber-800 dark:text-amber-300 bg-amber-200/60 dark:bg-amber-900/60 px-2.5 py-1 rounded-xl hover:bg-amber-200 dark:hover:bg-amber-900 transition"
+              >
+                {t('menu.activateRegular')}
+              </button>
+            </div>
+          )}
           {MEAL_SECTIONS.map((sec) => {
             const dishes = menuData?.menu?.[sec.key] || [];
             const activeDish = resolveDish(dishes, selected?.[sec.key]);
@@ -281,10 +312,10 @@ export default function MenuView({
                               setOpenSection(null);
                             }}
                             className={`tap-spring w-full text-left p-3 rounded-2xl border transition flex items-start justify-between gap-3 ${isSelected
-                                ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-sm'
-                                : chosenByMembers.length > 0
-                                  ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/60 hover:border-indigo-300'
-                                  : 'bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                              ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-sm'
+                              : chosenByMembers.length > 0
+                                ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/60 hover:border-indigo-300'
+                                : 'bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                           >
                             <div className="space-y-1">
@@ -327,20 +358,42 @@ export default function MenuView({
         </div>
       ) : (
         <div key="fasting-mode" className="animate-tab-enter space-y-3">
-          {(menuData?.menu?.fastDays || []).map((fd) => {
-            const m = scaleMacros(fd, scale);
-            return (
-              <div
+            {
+              fastDays.map((fd) => {
+                const m = scaleMacros(fd, scale);
+                const isSelected = isFastingActive && Number(activeFastDay?.number) === Number(fd.number);
+                return (
+              <button
                 key={fd.id}
-                className="tap-spring bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2 transition-colors"
+                type="button"
+                onClick={() => onSelectFastingDay?.(fd.number)}
+                className={`tap-spring w-full text-left rounded-3xl p-4 border shadow-sm space-y-2 transition-all ${
+                  isSelected
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-md'
+                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-xl">
-                    <Sparkles className="w-3.5 h-3.5" /> {t('menu.dishNumber')} №{fd.number}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                    <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} {t('common.kcal')}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-xl">
+                      <Sparkles className="w-3.5 h-3.5" /> {t('menu.dishNumber')} №{fd.number}
+                    </span>
+                    {isSelected && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg">
+                        {t('menu.activeForDay')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                      <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} {t('common.kcal')}
+                    </span>
+                    <CheckCircle2
+                      className={`w-5 h-5 transition-colors ${
+                        isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-200 dark:text-slate-700'
+                      }`}
+                    />
+                  </div>
                 </div>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                   {scaleTextWeights(fd.title, scale)}
@@ -348,9 +401,10 @@ export default function MenuView({
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {t('menu.proteinShort')}: {m.protein} {t('common.grams')} • {t('menu.fatShort')}: {m.fat} {t('common.grams')} • {t('menu.carbsShort')}: {m.carbs} {t('common.grams')}
                 </div>
-              </div>
-            );
-          })}
+              </button>
+                );
+              })
+            }
         </div>
       )}
     </div>

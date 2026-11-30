@@ -5,6 +5,8 @@ import { useLanguage } from '../context/LanguageContext';
 
 export default function GroceryView({
   allIngredients,
+  fastDays = [],
+  baseKcal = 1450,
   myParticipant,
   familyMembers,
   activeMemberIds,
@@ -28,8 +30,8 @@ export default function GroceryView({
   }, [myParticipant, familyMembers, activeMemberIds]);
 
   const items = useMemo(
-    () => buildGroceryList(allIngredients || [], participants, days),
-    [allIngredients, participants, days]
+      () => buildGroceryList(allIngredients || [], participants, days, baseKcal, fastDays),
+        [allIngredients, participants, days, baseKcal, fastDays]
   );
 
   // Группировка по категориям (отделам магазина)
@@ -80,11 +82,10 @@ export default function GroceryView({
               <button
                 key={d}
                 onClick={() => onChangeDays(d)}
-                className={`tap-spring py-2 rounded-xl text-xs font-bold transition ${
-                  days === d
+                className={`tap-spring py-2 rounded-xl text-xs font-bold transition ${days === d
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                }`}
+                  }`}
               >
                 {d}{t('grocery.daysShort')}
               </button>
@@ -100,24 +101,30 @@ export default function GroceryView({
           <div className="flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">
               <Check className="w-3.5 h-3.5" /> {myParticipant.profile.name} ({t('grocery.meLabel')})
+              {myParticipant.selected?.mode === 'fasting' && (
+                <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md">
+                  {t('grocery.fastingBadge', { number: myParticipant.selected?.fastDay || 1 })}
+                </span>
+              )}
             </span>
 
             {familyMembers.map((member) => {
               const isOn = activeMemberIds.includes(member.id);
+              const memberIsFasting = member.selected?.mode === 'fasting';
               return (
                 <button
                   key={member.id}
                   onClick={() => onToggleMember(member.id)}
-                  className={`tap-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                    isOn
+                  className={`tap-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isOn
                       ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200'
                       : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                  }`}
+                    }`}
                 >
                   {isOn && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
                   {member.profile.name}
                   <span className="text-[10px] opacity-70">
-                    ({member.type === 'linked' && member.useMemberMeals ? t('grocery.ownMenu') : t('grocery.sharedMenu')})
+                    ({member.type === 'linked' && member.useMemberMeals ? t('grocery.ownMenu') : t('grocery.sharedMenu')}
+                    {memberIsFasting ? ` • ${t('grocery.fastingBadge', { number: member.selected?.fastDay || 1 })}` : ''})
                   </span>
                 </button>
               );
@@ -148,28 +155,25 @@ export default function GroceryView({
                   >
                     <div className="flex items-center gap-3 pr-3">
                       <div
-                        className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
-                          isBought
+                        className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${isBought
                             ? 'bg-emerald-500 border-emerald-500 text-white'
                             : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
-                        }`}
+                          }`}
                       >
                         {isBought && <Check className="w-4 h-4 stroke-[3]" />}
                       </div>
                       <span
-                        className={`text-sm font-medium transition ${
-                          isBought ? 'line-through text-slate-400 dark:text-slate-600' : 'text-slate-800 dark:text-slate-200'
-                        }`}
+                        className={`text-sm font-medium transition ${isBought ? 'line-through text-slate-400 dark:text-slate-600' : 'text-slate-800 dark:text-slate-200'
+                          }`}
                       >
                         {item.product}
                       </span>
                     </div>
                     <span
-                      className={`text-sm font-bold shrink-0 px-2.5 py-1 rounded-xl transition ${
-                        isBought
+                      className={`text-sm font-bold shrink-0 px-2.5 py-1 rounded-xl transition ${isBought
                           ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
                           : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                      }`}
+                        }`}
                     >
                       {item.amount} {item.unit}
                     </span>

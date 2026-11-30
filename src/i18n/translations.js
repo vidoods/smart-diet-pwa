@@ -93,7 +93,11 @@ export const translations = {
       refreshTooltip: 'Обновить базу блюд из Google Таблицы',
       familyChoice: 'выбор семьи',
       memberChoice: 'выбор участника',
-      chooseForMe: 'Выбрать и себе'
+      chooseForMe: 'Выбрать и себе',
+      fastingActiveBadge: 'Разгрузочный №{number}',
+      fastingCurrentlyActive: 'Сейчас активен разгрузочный день №{number}.',
+      activateRegular: 'Вернуть обычный рацион',
+      activeForDay: 'Активно на день'
     },
     // Покупки
     grocery: {
@@ -108,6 +112,7 @@ export const translations = {
       meLabel: 'Я',
       ownMenu: 'свое меню',
       sharedMenu: 'общ. меню',
+      fastingBadge: 'разгр. №{number}',
       emptyHint: 'Выберите блюда во вкладке «Меню», чтобы сформировать список продуктов.',
       emptyList: 'Список покупок пуст',
       clearChecked: 'Очистить отмеченные',
@@ -292,7 +297,11 @@ export const translations = {
       refreshTooltip: 'Оновити базу страв із Google Таблиці',
       familyChoice: 'вибір сім’ї',
       memberChoice: 'вибір учасника',
-      chooseForMe: 'Обрати й собі'
+      chooseForMe: 'Обрати й собі',
+      fastingActiveBadge: 'Розвантажувальний №{number}',
+      fastingCurrentlyActive: 'Зараз активний розвантажувальний день №{number}.',
+      activateRegular: 'Повернути звичайний раціон',
+      activeForDay: 'Активно на день'
     },
     // Покупки
     grocery: {
@@ -307,6 +316,7 @@ export const translations = {
       meLabel: 'Я',
       ownMenu: 'своє меню',
       sharedMenu: 'спіл. меню',
+      fastingBadge: 'розвант. №{number}',
       emptyHint: 'Оберіть страви у вкладці «Меню», щоб сформувати список продуктів.',
       emptyList: 'Список покупок порожній',
       clearChecked: 'Очистити відмічені',
@@ -491,7 +501,11 @@ export const translations = {
       refreshTooltip: 'Refresh dishes from Google Sheet',
       familyChoice: 'family choice',
       memberChoice: 'member choice',
-      chooseForMe: 'Choose for me too'
+      chooseForMe: 'Choose for me too',
+      fastingActiveBadge: 'Fasting Day #{number}',
+      fastingCurrentlyActive: 'Fasting Day #{number} is currently active.',
+      activateRegular: 'Switch to regular menu',
+      activeForDay: 'Active for today'
     },
     // Groceries
     grocery: {
@@ -506,6 +520,7 @@ export const translations = {
       meLabel: 'Me',
       ownMenu: 'own menu',
       sharedMenu: 'shared menu',
+      fastingBadge: 'fast #{number}',
       emptyHint: 'Select dishes in the Menu tab to generate your grocery list.',
       emptyList: 'Grocery list is empty',
       clearChecked: 'Clear checked items',

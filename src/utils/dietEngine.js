@@ -36,95 +36,305 @@ const GOAL_FACTORS = {
   gain: 1.0
 };
 
-  export function calculateProfileMetrics(profile, baseKcal = 1450) {
-    if (!isProfileComplete(profile)) {
-      return null;
-    }
-
-    const gender = profile.gender;
-    const age = Number(profile.age);
-    const height = Number(profile.height);
-    const weight = Number(profile.weight);
-    const activity = profile.activity;
-    const goal = profile.goal;
-
-    const bmi = Number((weight / Math.pow(height / 100, 2)).toFixed(1));
-    const bmr = Math.round(10 * weight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161));
-    const tdee = Math.round(bmr * (ACTIVITY_MULTIPLIERS[activity] || 1.375));
-
-    // Клинический предохранитель: не ниже 1400 ккал для мужчин и 1200 ккал для женщин
-    const minKcal = gender === 'male' ? 1400 : 1200;
-    const targetKcal = Math.round(Math.max(minKcal, tdee * (GOAL_FACTORS[goal] || 0.6065)));
-
-    // Эталонная база рецептов в Google Таблице (по умолчанию 1450 ккал, K = 1.00)
-    const safeBase = Number(baseKcal) > 0 ? Number(baseKcal) : 1450;
-    const scale = targetKcal / safeBase;
-
-    return { bmi, bmr, tdee, targetKcal, scale };
+export function calculateProfileMetrics(profile, baseKcal = 1450) {
+  if (!isProfileComplete(profile)) {
+    return null;
   }
 
-  // Динамически пересчитывает граммовки внутри текста блюда с округлением до 5 г/мл
-  export function scaleTextWeights(text, scale) {
-    if (!text || !scale) return text || '';
-    return text.replace(/(\d+)\s*(г|гр|мл)\b/gi, (_, num, unit) => {
-      const raw = Number(num) * scale;
-      const rounded = Math.max(5, Math.round(raw / 5) * 5);
-      return `${rounded} ${unit}`;
-    });
+  const gender = profile.gender;
+  const age = Number(profile.age);
+  const height = Number(profile.height);
+  const weight = Number(profile.weight);
+  const activity = profile.activity;
+  const goal = profile.goal;
+
+  const bmi = Number((weight / Math.pow(height / 100, 2)).toFixed(1));
+  const bmr = Math.round(10 * weight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161));
+  const tdee = Math.round(bmr * (ACTIVITY_MULTIPLIERS[activity] || 1.375));
+
+  // Клинический предохранитель: не ниже 1400 ккал для мужчин и 1200 ккал для женщин
+  const minKcal = gender === 'male' ? 1400 : 1200;
+  const targetKcal = Math.round(Math.max(minKcal, tdee * (GOAL_FACTORS[goal] || 0.6065)));
+
+  // Эталонная база рецептов в Google Таблице (по умолчанию 1450 ккал, K = 1.00)
+  const safeBase = Number(baseKcal) > 0 ? Number(baseKcal) : 1450;
+  const scale = targetKcal / safeBase;
+
+  return { bmi, bmr, tdee, targetKcal, scale };
+}
+
+// Динамически пересчитывает граммовки внутри текста блюда с округлением до 5 г/мл
+export function scaleTextWeights(text, scale) {
+  if (!text || !scale) return text || '';
+  return text.replace(/(\d+)\s*(г|гр|мл)\b/gi, (_, num, unit) => {
+    const raw = Number(num) * scale;
+    const rounded = Math.max(5, Math.round(raw / 5) * 5);
+    return `${rounded} ${unit}`;
+  });
+}
+
+export function scaleMacros(item, scale) {
+  if (!item || !scale) return { kcal: 0, protein: 0, fat: 0, carbs: 0 };
+  return {
+    kcal: Math.round((item.kcal || 0) * scale),
+    protein: Math.round((item.protein || 0) * scale),
+    fat: Math.round((item.fat || 0) * scale),
+    carbs: Math.round((item.carbs || 0) * scale)
+  };
+}
+
+function guessIngredientCategory(name = '') {
+  const lower = name.toLowerCase();
+  if (/яйц|моцарелл|сыр|сметан|кефир|ряженк|творог|молок|йогурт/.test(lower)) {
+    return 'Яйца и молочное';
   }
-
-  export function scaleMacros(item, scale) {
-    if (!item || !scale) return { kcal: 0, protein: 0, fat: 0, carbs: 0 };
-    return {
-      kcal: Math.round((item.kcal || 0) * scale),
-      protein: Math.round((item.protein || 0) * scale),
-      fat: Math.round((item.fat || 0) * scale),
-      carbs: Math.round((item.carbs || 0) * scale)
-    };
+  if (/мясо|мяса|куриц|индейк|говядин|птиц|рыб/.test(lower)) {
+    return /рыб/.test(lower) && !/мяс/.test(lower) ? 'Рыба и морепродукты' : 'Мясо и птица';
   }
+  if (/хлеб|лаваш|круп|каш|овсян|греч/.test(lower)) {
+    return 'Крупы и хлеб';
+  }
+  if (/овощ|винегрет|капуст|фрукт|ягод|помидор|огур|зелен|салат/.test(lower)) {
+    return 'Овощи и зелень';
+  }
+  if (/чай|кофе|масл|орех|мёд|мед/.test(lower)) {
+    return 'Бакалея и масла';
+  }
+  return 'Прочее';
+}
 
-  // Сборка и умное округление общего списка покупок (на 1 человека или всю семью)
-    export function buildGroceryList(allIngredients, participants, days = 3, baseKcal = 1450) {
-      const map = new Map();
+function normalizeAmountAndUnit(rawNumStr, rawUnit) {
+  const num = Number(String(rawNumStr).replace(',', '.'));
+  const u = (rawUnit || '').toLowerCase();
+  if (u.startsWith('кг')) {
+    return { amount: Math.round(num * 1000), unit: 'г' };
+  }
+  if (u.startsWith('л') || u.startsWith('литр')) {
+    return { amount: Math.round(num * 1000), unit: 'мл' };
+  }
+  if (u.startsWith('мл')) {
+    return { amount: num, unit: 'мл' };
+  }
+  if (u.startsWith('шт')) {
+    return { amount: num, unit: 'шт.' };
+  }
+  if (u.startsWith('чаш')) {
+    return { amount: num, unit: 'чаш.' };
+  }
+  if (u.startsWith('кус')) {
+    return { amount: num, unit: 'кус.' };
+  }
+  return { amount: num, unit: 'г' };
+}
 
-      participants.forEach((person) => {
-        const metrics = calculateProfileMetrics(person.profile, baseKcal);
-        if (!metrics) return;
+function parseAmountRange(str) {
+  const m = str.match(/(\d+(?:[.,]\d+)?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)/);
+  if (m) {
+    const a = Number(m[1].replace(',', '.'));
+    const b = Number(m[2].replace(',', '.'));
+    return (a + b) / 2;
+  }
+  const single = str.match(/(\d+(?:[.,]\d+)?)/);
+  return single ? Number(single[1].replace(',', '.')) : 0;
+}
 
-        const { scale } = metrics;
-        const selectedMeals = [
-          { type: 'Завтрак', num: person.selected?.breakfast },
-          { type: 'Второй завтрак', num: person.selected?.secondBreakfast },
-          { type: 'Обед', num: person.selected?.lunch },
-          { type: 'Ужин', num: person.selected?.dinner }
-        ].filter((m) => m.num);
+function capitalizeFirst(str) {
+  const trimmed = str.trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
 
-        selectedMeals.forEach(({ type, num }) => {
-          const matched = allIngredients.filter(
-            (ing) => ing.mealType === type && Number(ing.mealNumber) === Number(num)
-          );
-          matched.forEach((ing) => {
-            const key = `${ing.product}__${ing.unit}`;
-            const existing = map.get(key) || {
-              key,
-              product: ing.product,
-              unit: ing.unit,
-              category: ing.category || 'Прочее',
-              rawTotal: 0
-            };
-            existing.rawTotal += ing.amount * scale * days;
-            map.set(key, existing);
-          });
+/**
+ * Извлекает список продуктов из текстового описания разгрузочного дня,
+ * если в Google Таблице для него не заданы отдельные строки ингредиентов.
+ */
+export function extractFastingDayIngredients(fastDay) {
+  if (!fastDay?.title) return [];
+
+  // 1. Разбиваем по ';' (основные блоки дня или приёмы пищи)
+  const majorChunks = fastDay.title
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const results = [];
+
+  majorChunks.forEach((chunk) => {
+    // Убираем префиксы приёмов пищи ("Завтрак:", "Перекусы в течение дня:")
+    const cleanedChunk = chunk
+      .replace(/^(завтрак|второй завтрак|обед|ужин|перекусы(?:\s+в\s+течение\s+дня)?)\s*:\s*/i, '')
+      .trim();
+
+    // Случай А: блок с итогом в скобках, например "(всего 350–750 г)" или "(всего 0,6–0,9 кг)"
+    const totalMatch = cleanedChunk.match(/\(всего\s+([\d.,]+(?:\s*[–—-]\s*[\d.,]+)?)\s*(кг|г|гр|мл|л|шт\.?)\)/i);
+    if (totalMatch) {
+      const avgNum = parseAmountRange(totalMatch[1]);
+      const { amount, unit } = normalizeAmountAndUnit(avgNum, totalMatch[2]);
+      let name = cleanedChunk
+        .replace(/\(всего[^)]*\)/gi, '')
+        .replace(/^по\s+[\d.,]+(?:\s*[–—-]\s*[\d.,]+)?\s*(?:кг|г|гр|мл|л|шт\.?)\s+/i, '')
+        .replace(/\d+\s*раз[а]?\s+в\s+день/gi, '')
+        .replace(/\((?:тушеных|на\s+гриле|отварных|запеченных)[^)]*\)/gi, '')
+        .replace(/сырых\s+или\s+в\s+термической\s+обработке\s*/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      // Нормализуем родительный падеж для частых слов
+      name = name
+        .replace(/^мяса\b/i, 'мясо')
+        .replace(/^нежирного\s+отварного\s+мяса\b/i, 'нежирное мясо')
+        .replace(/^отварной\s+рыбы\b/i, 'рыба')
+        .replace(/^овощей\b/i, 'овощи')
+        .replace(/^морской\s+капусты\b/i, 'морская капуста');
+
+      if (name && amount > 0) {
+        results.push({
+          product: capitalizeFirst(name),
+          amount,
+          unit,
+          category: guessIngredientCategory(name)
         });
-      });
-
-      return Array.from(map.values())
-        .map((item) => {
-          const isPiece = item.unit.toLowerCase().includes('шт');
-          const finalAmount = isPiece
-            ? Math.max(1, Math.round(item.rawTotal))
-            : Math.max(5, Math.round(item.rawTotal / 5) * 5);
-          return { ...item, amount: finalAmount };
-        })
-        .sort((a, b) => a.category.localeCompare(b.category, 'ru'));
+      }
+      return;
     }
+
+    // Случай Б: перечисления через запятую или " и " (не внутри скобок)
+    const subItems = cleanedChunk
+      .split(/\s*,\s*|\s+и\s+(?=\d)/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    subItems.forEach((part) => {
+      // Убираем вводные фразы вроде "в течение дня употребить", "также можно съесть"
+      const cleanPart = part
+        .replace(/^(?:в\s+течение\s+дня\s+употребить|также\s+можно\s+съесть|до)\s+/i, '')
+        .trim();
+
+      // Если в скобках указан точный вес, например "1 кусочек ц/з хлеба (35 г)" -> берём 35 г
+      const parenWeight = cleanPart.match(/\((\d+(?:[.,]\d+)?)\s*(г|гр|мл|кг)\)/i);
+      if (parenWeight) {
+        const { amount, unit } = normalizeAmountAndUnit(parenWeight[1], parenWeight[2]);
+        let name = cleanPart
+          .replace(/\([^)]*\)/g, '')
+          .replace(/^\d+(?:[.,]\d+)?\s*(?:кусоч(?:ек|ка|ков)|шт\.?)\s+/i, '')
+          .replace(/^ц\/з\s+хлеба$/i, 'Хлеб ц/з')
+          .trim();
+        if (name && amount > 0) {
+          results.push({
+            product: capitalizeFirst(name),
+            amount,
+            unit,
+            category: guessIngredientCategory(name)
+          });
+        }
+        return;
+      }
+
+      // Формат "Продукт — 270 г" или "Продукт — 2 шт."
+      const dashMatch = cleanPart.match(/^(.+?)\s*[—–-]\s*(\d+(?:[.,]\d+)?(?:\s*[–—-]\s*\d+(?:[.,]\d+)?)?)\s*(кг|г|гр|мл|литра?|л|шт\.?|чашк[аи]?|кусоч(?:ек|ка|ков))/i);
+      if (dashMatch) {
+        const avgNum = parseAmountRange(dashMatch[2]);
+        const { amount, unit } = normalizeAmountAndUnit(avgNum, dashMatch[3]);
+        const name = dashMatch[1].trim();
+        if (name && amount > 0) {
+          results.push({
+            product: capitalizeFirst(name),
+            amount,
+            unit,
+            category: guessIngredientCategory(name)
+          });
+        }
+        return;
+      }
+
+      // Формат "1 кг овощей", "2–3 куриных яйца", "1 литра кефира или ряженки"
+      const prefixMatch = cleanPart.match(/^(\d+(?:[.,]\d+)?(?:\s*[–—-]\s*\d+(?:[.,]\d+)?)?)\s*(кг|г|гр|мл|литра?|л|шт\.?|чашк[аи]?|кусоч(?:ек|ка|ков))?\s+(.+)$/i);
+      if (prefixMatch) {
+        const avgNum = parseAmountRange(prefixMatch[1]);
+        const rawUnit = prefixMatch[2] || 'шт.';
+        const { amount, unit } = normalizeAmountAndUnit(avgNum, rawUnit);
+        let name = prefixMatch[3]
+          .trim()
+          .replace(/^куриных\s+яйца$/i, 'яйца куриные')
+          .replace(/^ягод$/i, 'ягоды')
+          .replace(/^овощей$/i, 'овощи')
+          .replace(/^нежирного\s+мяса$/i, 'нежирное мясо')
+          .replace(/^кефира\s+или\s+ряженки$/i, 'кефир или ряженка');
+        if (name && amount > 0) {
+          results.push({
+            product: capitalizeFirst(name),
+            amount,
+            unit,
+            category: guessIngredientCategory(name)
+          });
+        }
+      }
+    });
+  });
+
+  return results;
+}
+
+// Сборка и умное округление общего списка покупок (на 1 человека или всю семью)
+  export function buildGroceryList(allIngredients, participants, days = 3, baseKcal = 1450, fastDays = []) {
+    const map = new Map();
+
+    const addIngredientToMap = (ing, scale) => {
+      const key = `${ing.product}__${ing.unit}`;
+      const existing = map.get(key) || {
+        key,
+        product: ing.product,
+        unit: ing.unit,
+        category: ing.category || 'Прочее',
+        rawTotal: 0
+      };
+      existing.rawTotal += ing.amount * scale * days;
+      map.set(key, existing);
+    };
+
+    participants.forEach((person) => {
+      const metrics = calculateProfileMetrics(person.profile, baseKcal);
+      if (!metrics) return;
+
+      const { scale } = metrics;
+
+      if (person.selected?.mode === 'fasting') {
+        const fastNum = Number(person.selected?.fastDay || fastDays[0]?.number || 1);
+        const explicitFastIngs = allIngredients.filter(
+          (ing) => ing.mealType === 'Разгрузочный день' && Number(ing.mealNumber) === fastNum
+        );
+
+        if (explicitFastIngs.length > 0) {
+          explicitFastIngs.forEach((ing) => addIngredientToMap(ing, scale));
+        } else {
+          const fd = fastDays.find((d) => Number(d.number) === fastNum) || fastDays[0];
+          extractFastingDayIngredients(fd).forEach((ing) => addIngredientToMap(ing, scale));
+        }
+        return;
+      }
+
+      const selectedMeals = [
+        { type: 'Завтрак', num: person.selected?.breakfast },
+        { type: 'Второй завтрак', num: person.selected?.secondBreakfast },
+        { type: 'Обед', num: person.selected?.lunch },
+        { type: 'Ужин', num: person.selected?.dinner }
+      ].filter((m) => m.num);
+
+      selectedMeals.forEach(({ type, num }) => {
+        const matched = allIngredients.filter(
+          (ing) => ing.mealType === type && Number(ing.mealNumber) === Number(num)
+        );
+        matched.forEach((ing) => addIngredientToMap(ing, scale));
+      });
+    });
+
+    return Array.from(map.values())
+      .map((item) => {
+        const u = item.unit.toLowerCase();
+        const isPiece = u.includes('шт') || u.includes('чаш') || u.includes('кус');
+        const finalAmount = isPiece
+          ? Math.max(1, Math.round(item.rawTotal))
+          : Math.max(5, Math.round(item.rawTotal / 5) * 5);
+        return { ...item, amount: finalAmount };
+      })
+      .sort((a, b) => a.category.localeCompare(b.category, 'ru'));
+  }

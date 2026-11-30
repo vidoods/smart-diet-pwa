@@ -176,7 +176,17 @@ export default function App() {
               linkedMembers={linkedMembers}
               onSelectMeal={(mealKey, dishNumber) =>
                 saveUserPatch({
-                  selected: { ...(userDoc.selected || {}), [mealKey]: dishNumber }
+                  selected: { ...(userDoc.selected || {}), mode: 'regular', [mealKey]: dishNumber }
+                })
+              }
+              onSelectFastingDay={(fastDayNumber) =>
+                saveUserPatch({
+                  selected: { ...(userDoc.selected || {}), mode: 'fasting', fastDay: fastDayNumber }
+                })
+              }
+              onSetMenuMode={(mode) =>
+                saveUserPatch({
+                  selected: { ...(userDoc.selected || {}), mode }
                 })
               }
               onSyncMenu={syncMenuFromSheet}
@@ -188,6 +198,8 @@ export default function App() {
           {activeTab === 'grocery' && (
             <GroceryView
               allIngredients={menuData?.ingredients || []}
+              fastDays={menuData?.menu?.fastDays || []}
+              baseKcal={menuData?.baseKcal || 1450}
               myParticipant={{
                 id: user.uid,
                 profile: userDoc.profile,
@@ -227,7 +239,7 @@ export default function App() {
                 userDoc.weightHistory && userDoc.weightHistory.length > 0
                   ? userDoc.weightHistory
                   : userDoc.profile?.weight
-                  ? [
+                    ? [
                       {
                         id: 'init_legacy',
                         weight: Number(userDoc.profile.weight),
@@ -235,7 +247,7 @@ export default function App() {
                         note: t('weight.current')
                       }
                     ]
-                  : []
+                    : []
               }
               onAddWeightEntry={(newEntry) => {
                 const currentHistory = userDoc.weightHistory || [];
@@ -317,16 +329,14 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`tap-spring relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all duration-200 ${
-                  active
+                className={`tap-spring relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all duration-200 ${active
                     ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 dark:bg-emerald-500/15 shadow-xs'
                     : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
-                }`}
+                  }`}
               >
                 <Icon
-                  className={`w-5 h-5 mb-0.5 transition-transform duration-200 ${
-                    active ? 'stroke-[2.5] scale-110 text-emerald-600 dark:text-emerald-400' : 'scale-100'
-                  }`}
+                  className={`w-5 h-5 mb-0.5 transition-transform duration-200 ${active ? 'stroke-[2.5] scale-110 text-emerald-600 dark:text-emerald-400' : 'scale-100'
+                    }`}
                 />
                 <span className="text-[11px] font-bold tracking-tight">{tab.label}</span>
                 {active && (
