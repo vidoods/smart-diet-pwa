@@ -362,46 +362,76 @@ export default function MenuView({
               fastDays.map((fd) => {
                 const m = scaleMacros(fd, scale);
                 const isSelected = isFastingActive && Number(activeFastDay?.number) === Number(fd.number);
+                const hasProteinChoice = fd.number === 2 || fd.number === 3;
+                const currentProtein = selected?.fastDayProtein || 'meat';
                 return (
-              <button
-                key={fd.id}
-                type="button"
-                onClick={() => onSelectFastingDay?.(fd.number)}
-                className={`tap-spring w-full text-left rounded-3xl p-4 border shadow-sm space-y-2 transition-all ${
-                  isSelected
-                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-md'
-                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-xl">
-                      <Sparkles className="w-3.5 h-3.5" /> {t('menu.dishNumber')} №{fd.number}
-                    </span>
-                    {isSelected && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg">
-                        {t('menu.activeForDay')}
-                      </span>
+                  <div key={fd.id} className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => onSelectFastingDay?.(fd.number)}
+                      className={`tap-spring w-full text-left rounded-3xl p-4 border shadow-sm space-y-2 transition-all ${
+                        isSelected
+                          ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-md'
+                          : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-xl">
+                            <Sparkles className="w-3.5 h-3.5" /> {t('menu.dishNumber')} №{fd.number}
+                          </span>
+                          {isSelected && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg">
+                              {t('menu.activeForDay')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                            <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} {t('common.kcal')}
+                          </span>
+                          <CheckCircle2
+                            className={`w-5 h-5 transition-colors ${
+                              isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-200 dark:text-slate-700'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                        {scaleTextWeights(fd.title, scale)}
+                      </p>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t('menu.proteinShort')}: {m.protein} {t('common.grams')} • {t('menu.fatShort')}: {m.fat} {t('common.grams')} • {t('menu.carbsShort')}: {m.carbs} {t('common.grams')}
+                      </div>
+                    </button>
+
+                    {/* Переключатель Мясо / Рыба для вариантов №2 и №3 */}
+                    {isSelected && hasProteinChoice && (
+                      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 space-y-2">
+                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('menu.proteinChoice')}</p>
+                        <div className="flex gap-2">
+                          {[
+                            { key: 'meat', label: t('menu.proteinMeat') },
+                            { key: 'fish', label: t('menu.proteinFish') },
+                            { key: 'mix',  label: t('menu.proteinMix')  }
+                          ].map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); onSelectFastingDay?.(fd.number, opt.key); }}
+                              className={`tap-spring flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+                                currentProtein === opt.key
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                      <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} {t('common.kcal')}
-                    </span>
-                    <CheckCircle2
-                      className={`w-5 h-5 transition-colors ${
-                        isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-200 dark:text-slate-700'
-                      }`}
-                    />
-                  </div>
-                </div>
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                  {scaleTextWeights(fd.title, scale)}
-                </p>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {t('menu.proteinShort')}: {m.protein} {t('common.grams')} • {t('menu.fatShort')}: {m.fat} {t('common.grams')} • {t('menu.carbsShort')}: {m.carbs} {t('common.grams')}
-                </div>
-              </button>
                 );
               })
             }

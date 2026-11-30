@@ -97,7 +97,11 @@ export const translations = {
       fastingActiveBadge: 'Разгрузочный №{number}',
       fastingCurrentlyActive: 'Сейчас активен разгрузочный день №{number}.',
       activateRegular: 'Вернуть обычный рацион',
-      activeForDay: 'Активно на день'
+      activeForDay: 'Активно на день',
+      proteinChoice: 'Что купить: белок',
+      proteinMeat: '🥩 Мясо',
+      proteinFish: '🐟 Рыба',
+      proteinMix: '50 / 50'
     },
     // Покупки
     grocery: {
@@ -301,7 +305,11 @@ export const translations = {
       fastingActiveBadge: 'Розвантажувальний №{number}',
       fastingCurrentlyActive: 'Зараз активний розвантажувальний день №{number}.',
       activateRegular: 'Повернути звичайний раціон',
-      activeForDay: 'Активно на день'
+      activeForDay: 'Активно на день',
+      proteinChoice: 'Що купити: білок',
+      proteinMeat: '🥩 М\'ясо',
+      proteinFish: '🐟 Риба',
+      proteinMix: '50 / 50'
     },
     // Покупки
     grocery: {
@@ -505,7 +513,11 @@ export const translations = {
       fastingActiveBadge: 'Fasting Day #{number}',
       fastingCurrentlyActive: 'Fasting Day #{number} is currently active.',
       activateRegular: 'Switch to regular menu',
-      activeForDay: 'Active for today'
+      activeForDay: 'Active for today',
+      proteinChoice: 'What to buy: protein',
+      proteinMeat: '🥩 Meat',
+      proteinFish: '🐟 Fish',
+      proteinMix: '50 / 50'
     },
     // Groceries
     grocery: {

@@ -179,9 +179,14 @@ export default function App() {
                   selected: { ...(userDoc.selected || {}), mode: 'regular', [mealKey]: dishNumber }
                 })
               }
-              onSelectFastingDay={(fastDayNumber) =>
+              onSelectFastingDay={(fastDayNumber, proteinChoice) =>
                 saveUserPatch({
-                  selected: { ...(userDoc.selected || {}), mode: 'fasting', fastDay: fastDayNumber }
+                  selected: {
+                    ...(userDoc.selected || {}),
+                    mode: 'fasting',
+                    fastDay: fastDayNumber,
+                    ...(proteinChoice !== undefined ? { fastDayProtein: proteinChoice } : {})
+                  }
                 })
               }
               onSetMenuMode={(mode) =>

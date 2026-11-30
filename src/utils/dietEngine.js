@@ -351,7 +351,31 @@ const DEFAULT_FAST_DAY_INGREDIENTS = {
         if (explicitFastIngs.length > 0) {
           explicitFastIngs.forEach((ing) => addIngredientToMap(ing, scale));
         } else if (DEFAULT_FAST_DAY_INGREDIENTS[fastNum]) {
-          DEFAULT_FAST_DAY_INGREDIENTS[fastNum].forEach((ing) => addIngredientToMap(ing, scale));
+          const proteinPref = person.selected?.fastDayProtein || 'meat'; // 'meat' | 'fish' | 'mix'
+          let baseList = DEFAULT_FAST_DAY_INGREDIENTS[fastNum];
+
+          // Для вариантов №2 и №3 фильтруем белок под выбор пользователя
+          if (fastNum === 2 || fastNum === 3) {
+            baseList = baseList.map((ing) => {
+              const isMeatItem = /куриное\s+филе|индейка/i.test(ing.product) && !/рыб/i.test(ing.product);
+              const isFishItem = /рыб/i.test(ing.product) && !/куриное|индейка/i.test(ing.product);
+              const isBothItem = /куриное.*рыб|рыб.*куриное/i.test(ing.product);
+
+              if (!isMeatItem && !isFishItem && !isBothItem) return ing;
+
+              if (proteinPref === 'meat') {
+                if (isFishItem) return null;
+                if (isBothItem) return { ...ing, product: 'Куриное филе / индейка (сырое)' };
+              } else if (proteinPref === 'fish') {
+                if (isMeatItem) return null;
+                if (isBothItem) return { ...ing, product: 'Филе белой рыбы (сырое)', category: 'Рыба и морепродукты' };
+              }
+              // 'mix' — оставляем оба (для варианта №2) или оригинал (для №3)
+              return ing;
+            }).filter(Boolean);
+          }
+
+          baseList.forEach((ing) => addIngredientToMap(ing, scale));
         } else {
           const fd = fastDays.find((d) => Number(d.number) === fastNum) || fastDays[0];
           extractFastingDayIngredients(fd).forEach((ing) => addIngredientToMap(ing, scale));
