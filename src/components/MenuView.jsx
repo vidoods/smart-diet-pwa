@@ -25,16 +25,20 @@ export default function MenuView({
   // Все блоки приёмов пищи (включая Завтрак) закрыты по умолчанию при открытии страницы
   const [openSection, setOpenSection] = useState(null);
 
-  const metrics = calculateProfileMetrics(profile);
+  const baseKcal = menuData?.baseKcal || 1450;
+  const metrics = calculateProfileMetrics(profile, baseKcal);
   if (!metrics) return null;
 
   const { targetKcal, scale } = metrics;
+
+  const resolveDish = (list, num) =>
+    list.find((d) => Number(d.number) === Number(num)) || list[0] || null;
 
   // Суммируем КБЖУ вашего выбранного рациона на день
   const totals = MEAL_SECTIONS.reduce(
     (acc, sec) => {
       const list = menuData?.menu?.[sec.key] || [];
-      const chosen = list.find((m) => Number(m.number) === Number(selected?.[sec.key]));
+      const chosen = resolveDish(list, selected?.[sec.key]);
       if (!chosen) return acc;
       const scaled = scaleMacros(chosen, scale);
       return {
@@ -73,9 +77,8 @@ export default function MenuView({
         {/* Прогресс-бар калорийности */}
         <div className="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mb-4">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              totals.kcal > targetKcal + 80 ? 'bg-amber-400' : 'bg-emerald-400'
-            }`}
+            className={`h-full rounded-full transition-all duration-500 ${totals.kcal > targetKcal + 80 ? 'bg-amber-400' : 'bg-emerald-400'
+              }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -101,21 +104,19 @@ export default function MenuView({
       <div className="bg-slate-200/70 dark:bg-slate-900 p-1 rounded-2xl grid grid-cols-2 gap-1 border border-transparent dark:border-slate-800">
         <button
           onClick={() => setMode('regular')}
-          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === 'regular'
+          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${mode === 'regular'
               ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+            }`}
         >
           {t('menu.dayConstructor')}
         </button>
         <button
           onClick={() => setMode('fasting')}
-          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === 'fasting'
+          className={`tap-spring py-2.5 rounded-xl text-xs font-bold transition ${mode === 'fasting'
               ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+            }`}
         >
           {t('menu.fastingDay')}
         </button>
@@ -134,8 +135,8 @@ export default function MenuView({
         <div key="regular-mode" className="animate-tab-enter space-y-3">
           {MEAL_SECTIONS.map((sec) => {
             const dishes = menuData?.menu?.[sec.key] || [];
-            const activeNum = Number(selected?.[sec.key]);
-            const activeDish = dishes.find((d) => Number(d.number) === activeNum);
+            const activeDish = resolveDish(dishes, selected?.[sec.key]);
+            const activeNum = Number(activeDish?.number || 0);
             const isOpen = openSection === sec.key;
 
             // Собираем блюда членов семьи, у которых включено подтягивание их выбора (useMemberMeals)
@@ -144,10 +145,10 @@ export default function MenuView({
               .filter((m) => m.useMemberMeals)
               .map((m) => {
                 const mDishNum = Number(m.memberSelected?.[sec.key]);
-                if (!mDishNum || mDishNum === activeNum) return null;
-                const mDish = dishes.find((d) => Number(d.number) === mDishNum);
-                if (!mDish) return null;
-                const mMetrics = calculateProfileMetrics(m.profile);
+                if (!mDishNum) return null;
+                const mDish = resolveDish(dishes, mDishNum);
+                if (!mDish || Number(mDish.number) === activeNum) return null;
+                const mMetrics = calculateProfileMetrics(m.profile, baseKcal);
                 return {
                   memberId: m.id,
                   memberName: m.profile.name,
@@ -216,9 +217,8 @@ export default function MenuView({
                       </span>
                     )}
                     <ChevronDown
-                      className={`w-5 h-5 text-slate-400 dark:text-slate-500 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
-                      }`}
+                      className={`w-5 h-5 text-slate-400 dark:text-slate-500 transition-transform duration-300 ${isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -280,13 +280,12 @@ export default function MenuView({
                               onSelectMeal(sec.key, dish.number);
                               setOpenSection(null);
                             }}
-                            className={`tap-spring w-full text-left p-3 rounded-2xl border transition flex items-start justify-between gap-3 ${
-                              isSelected
+                            className={`tap-spring w-full text-left p-3 rounded-2xl border transition flex items-start justify-between gap-3 ${isSelected
                                 ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 shadow-sm'
                                 : chosenByMembers.length > 0
-                                ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/60 hover:border-indigo-300'
-                                : 'bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                            }`}
+                                  ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/60 hover:border-indigo-300'
+                                  : 'bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                              }`}
                           >
                             <div className="space-y-1">
                               <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug flex items-center gap-1.5 flex-wrap">
@@ -313,9 +312,8 @@ export default function MenuView({
                               </div>
                             </div>
                             <CheckCircle2
-                              className={`w-5 h-5 shrink-0 mt-0.5 transition-colors ${
-                                isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-200 dark:text-slate-700'
-                              }`}
+                              className={`w-5 h-5 shrink-0 mt-0.5 transition-colors ${isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-200 dark:text-slate-700'
+                                }`}
                             />
                           </button>
                         );
