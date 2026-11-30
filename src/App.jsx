@@ -231,6 +231,11 @@ export default function App() {
                 });
               }}
               onClearChecked={() => saveUserPatch({ checkedItems: {} })}
+              onSetMenuMode={(mode) =>
+                saveUserPatch({
+                  selected: { ...(userDoc.selected || {}), mode }
+                })
+              }
             />
           )}
 

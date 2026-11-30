@@ -15,7 +15,8 @@ export default function GroceryView({
   onChangeDays,
   checkedItems,
   onToggleItem,
-  onClearChecked
+  onClearChecked,
+  onSetMenuMode
 }) {
   const { t } = useLanguage();
   // Собираем список участников для расчета корзины (я + выбранные члены семьи)
@@ -56,10 +57,18 @@ export default function GroceryView({
       {isFasting && activeFastDay && (
         <div className="flex items-start gap-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
           <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
-          <span>
-            <b>{t('grocery.fastingActiveTitle', { number: activeFastDay.number })}</b>
-            {' — '}{t('grocery.fastingActiveHint')}
-          </span>
+          <div className="flex-1 space-y-2">
+            <span>
+              <b>{t('grocery.fastingActiveTitle', { number: activeFastDay.number })}</b>
+              {' — '}{t('grocery.fastingActiveHint')}
+            </span>
+            <button
+              onClick={() => onSetMenuMode?.('regular')}
+              className="tap-spring block w-full py-2 rounded-xl bg-amber-200/60 dark:bg-amber-900/60 hover:bg-amber-200 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-200 font-bold text-xs text-center transition"
+            >
+              {t('menu.activateRegular')}
+            </button>
+          </div>
         </div>
       )}
 
