@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ShoppingBag, Users, Check, RotateCcw, CalendarDays } from 'lucide-react';
+import { ShoppingBag, Users, Check, RotateCcw, CalendarDays, Sparkles } from 'lucide-react';
 import { buildGroceryList } from '../utils/dietEngine';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -46,8 +46,23 @@ export default function GroceryView({
 
   const boughtCount = items.filter((i) => checkedItems?.[i.key]).length;
 
+  const isFasting = myParticipant?.selected?.mode === 'fasting';
+  const fastDayNum = myParticipant?.selected?.fastDay;
+  const activeFastDay = fastDays.find((fd) => Number(fd.number) === Number(fastDayNum)) || fastDays[0];
+
   return (
     <div className="space-y-4 pb-24">
+      {/* Баннер активного разгрузочного дня */}
+      {isFasting && activeFastDay && (
+        <div className="flex items-start gap-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            <b>{t('grocery.fastingActiveTitle', { number: activeFastDay.number })}</b>
+            {' — '}{t('grocery.fastingActiveHint')}
+          </span>
+        </div>
+      )}
+
       {/* Панель настройки корзины */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
         <div className="flex items-center justify-between">
