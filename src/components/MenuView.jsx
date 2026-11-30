@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { RefreshCw, CheckCircle2, Flame, Sparkles, ChevronDown, Info, Users } from 'lucide-react';
 import { calculateProfileMetrics, scaleTextWeights, scaleMacros } from '../utils/dietEngine';
+import { useLanguage } from '../context/LanguageContext';
 
 const MEAL_SECTIONS = [
-  { key: 'breakfast', label: 'Завтрак', time: '06:00 – 09:00', accent: 'from-amber-500 to-orange-500' },
-  { key: 'secondBreakfast', label: 'Второй завтрак', time: '09:00 – 11:00', accent: 'from-emerald-500 to-teal-500' },
-  { key: 'lunch', label: 'Обед', time: '12:00 – 14:00', accent: 'from-sky-500 to-indigo-500' },
-  { key: 'dinner', label: 'Ужин', time: '17:00 – 20:00', accent: 'from-violet-500 to-purple-600' }
+  { key: 'breakfast', labelKey: 'menu.breakfast', time: '06:00 – 09:00', accent: 'from-amber-500 to-orange-500' },
+  { key: 'secondBreakfast', labelKey: 'menu.secondBreakfast', time: '09:00 – 11:00', accent: 'from-emerald-500 to-teal-500' },
+  { key: 'lunch', labelKey: 'menu.lunch', time: '12:00 – 14:00', accent: 'from-sky-500 to-indigo-500' },
+  { key: 'dinner', labelKey: 'menu.dinner', time: '17:00 – 20:00', accent: 'from-violet-500 to-purple-600' }
 ];
 
 export default function MenuView({
@@ -19,6 +20,7 @@ export default function MenuView({
   isSyncing,
   isOffline
 }) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState('regular'); // 'regular' | 'fasting'
   // Все блоки приёмов пищи (включая Завтрак) закрыты по умолчанию при открытии страницы
   const [openSection, setOpenSection] = useState(null);
@@ -53,15 +55,15 @@ export default function MenuView({
       <div className="bg-linear-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-3xl p-5 shadow-xl border border-slate-800">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <span className="text-xs font-medium text-emerald-400">Рацион • {profile.name}</span>
+            <span className="text-xs font-medium text-emerald-400">{t('menu.ration')} • {profile.name}</span>
             <h2 className="text-2xl font-extrabold tracking-tight mt-0.5">
-              {totals.kcal} <span className="text-sm font-normal text-slate-400">/ {targetKcal} ккал</span>
+              {totals.kcal} <span className="text-sm font-normal text-slate-400">/ {targetKcal} {t('common.kcal')}</span>
             </h2>
           </div>
           <button
             onClick={onSyncMenu}
             disabled={isSyncing || isOffline}
-            title="Обновить базу блюд из Google Таблицы"
+            title={t('menu.refreshTooltip')}
             className="tap-spring p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-emerald-300 disabled:opacity-40 transition"
           >
             <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -81,16 +83,16 @@ export default function MenuView({
         {/* БЖУ в 3 компактных карточках */}
         <div className="grid grid-cols-3 gap-2">
           <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
-            <div className="text-[11px] text-slate-400">Белки</div>
-            <div className="text-base font-bold text-white">{totals.protein} г</div>
+            <div className="text-[11px] text-slate-400">{t('menu.protein')}</div>
+            <div className="text-base font-bold text-white">{totals.protein} {t('common.grams')}</div>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
-            <div className="text-[11px] text-slate-400">Жиры</div>
-            <div className="text-base font-bold text-white">{totals.fat} г</div>
+            <div className="text-[11px] text-slate-400">{t('menu.fat')}</div>
+            <div className="text-base font-bold text-white">{totals.fat} {t('common.grams')}</div>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
-            <div className="text-[11px] text-slate-400">Углеводы</div>
-            <div className="text-base font-bold text-white">{totals.carbs} г</div>
+            <div className="text-[11px] text-slate-400">{t('menu.carbs')}</div>
+            <div className="text-base font-bold text-white">{totals.carbs} {t('common.grams')}</div>
           </div>
         </div>
       </div>
@@ -105,7 +107,7 @@ export default function MenuView({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
           }`}
         >
-          Конструктор дня
+          {t('menu.dayConstructor')}
         </button>
         <button
           onClick={() => setMode('fasting')}
@@ -115,14 +117,17 @@ export default function MenuView({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
           }`}
         >
-          Разгрузочный день
+          {t('menu.fastingDay')}
         </button>
       </div>
 
       {/* Памятка по взвешиванию готового блюда */}
       <div className="flex items-start gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 rounded-2xl px-3.5 py-2.5 text-xs text-emerald-900 dark:text-emerald-200">
         <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-        <span>Все граммовки пересчитаны под вашу норму и указаны для <b>готового блюда</b>.</span>
+        <span>
+          {t('menu.portionNoticePrefix')}
+          <b>{t('menu.portionNoticeBold')}</b>.
+        </span>
       </div>
 
       {mode === 'regular' ? (
@@ -166,11 +171,11 @@ export default function MenuView({
                   <div className="pr-3 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`w-2.5 h-2.5 rounded-full bg-linear-to-r ${sec.accent}`} />
-                      <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{sec.label}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{t(sec.labelKey)}</span>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500">{sec.time}</span>
                       {familyOverrides.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border border-transparent dark:border-indigo-800/60 px-2 py-0.5 rounded-lg">
-                          <Users className="w-3 h-3" /> +{familyOverrides.length} выбор семьи
+                          <Users className="w-3 h-3" /> +{familyOverrides.length} {t('menu.familyChoice')}
                         </span>
                       )}
                     </div>
@@ -180,7 +185,7 @@ export default function MenuView({
                         {scaleTextWeights(activeDish.title, scale)}
                       </p>
                     ) : (
-                      <p className="text-xs text-amber-600 dark:text-amber-400">Нажмите, чтобы выбрать блюдо</p>
+                      <p className="text-xs text-amber-600 dark:text-amber-400">{t('menu.clickToChoose')}</p>
                     )}
 
                     {/* Подсвеченные плашки альтернативных блюд членов семьи в свёрнутой карточке */}
@@ -196,7 +201,7 @@ export default function MenuView({
                               {scaleTextWeights(ov.dish.title, ov.scale)}
                             </span>
                             <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 shrink-0">
-                              {ov.macros.kcal} ккал
+                              {ov.macros.kcal} {t('common.kcal')}
                             </span>
                           </div>
                         ))}
@@ -207,7 +212,7 @@ export default function MenuView({
                   <div className="flex items-center gap-2 shrink-0">
                     {activeDish && (
                       <span className="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-xl">
-                        {scaleMacros(activeDish, scale).kcal} ккал
+                        {scaleMacros(activeDish, scale).kcal} {t('common.kcal')}
                       </span>
                     )}
                     <ChevronDown
@@ -230,7 +235,7 @@ export default function MenuView({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-800 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-900/60 px-2 py-0.5 rounded-lg">
-                              <Users className="w-3 h-3" /> [{ov.memberName}] — выбор участника
+                              <Users className="w-3 h-3" /> [{ov.memberName}] — {t('menu.memberChoice')}
                             </span>
                             <button
                               type="button"
@@ -240,7 +245,7 @@ export default function MenuView({
                               }}
                               className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-200 underline"
                             >
-                              Выбрать и себе
+                              {t('menu.chooseForMe')}
                             </button>
                           </div>
                           <div className="text-xs font-bold text-indigo-950 dark:text-indigo-100 leading-snug">
@@ -252,10 +257,10 @@ export default function MenuView({
                             </div>
                           )}
                           <div className="flex items-center gap-2 text-[11px] text-indigo-800 dark:text-indigo-400 pt-0.5">
-                            <span className="font-semibold">{ov.macros.kcal} ккал</span>
-                            <span>• Б {ov.macros.protein}г</span>
-                            <span>• Ж {ov.macros.fat}г</span>
-                            <span>• У {ov.macros.carbs}г</span>
+                            <span className="font-semibold">{ov.macros.kcal} {t('common.kcal')}</span>
+                            <span>• {t('menu.proteinShort')} {ov.macros.protein}{t('common.grams')}</span>
+                            <span>• {t('menu.fatShort')} {ov.macros.fat}{t('common.grams')}</span>
+                            <span>• {t('menu.carbsShort')} {ov.macros.carbs}{t('common.grams')}</span>
                           </div>
                         </div>
                       ))}
@@ -301,10 +306,10 @@ export default function MenuView({
                                 </div>
                               )}
                               <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
-                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">{m.kcal} ккал</span>
-                                <span>• Б {m.protein}г</span>
-                                <span>• Ж {m.fat}г</span>
-                                <span>• У {m.carbs}г</span>
+                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">{m.kcal} {t('common.kcal')}</span>
+                                <span>• {t('menu.proteinShort')} {m.protein}{t('common.grams')}</span>
+                                <span>• {t('menu.fatShort')} {m.fat}{t('common.grams')}</span>
+                                <span>• {t('menu.carbsShort')} {m.carbs}{t('common.grams')}</span>
                               </div>
                             </div>
                             <CheckCircle2
@@ -333,17 +338,17 @@ export default function MenuView({
               >
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-xl">
-                    <Sparkles className="w-3.5 h-3.5" /> Вариант №{fd.number}
+                    <Sparkles className="w-3.5 h-3.5" /> {t('menu.dishNumber')} №{fd.number}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                    <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} ккал
+                    <Flame className="w-3.5 h-3.5 text-orange-500" /> {m.kcal} {t('common.kcal')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                   {scaleTextWeights(fd.title, scale)}
                 </p>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Б: {m.protein} г • Ж: {m.fat} г • У: {m.carbs} г
+                  {t('menu.proteinShort')}: {m.protein} {t('common.grams')} • {t('menu.fatShort')}: {m.fat} {t('common.grams')} • {t('menu.carbsShort')}: {m.carbs} {t('common.grams')}
                 </div>
               </div>
             );

@@ -162,28 +162,28 @@ export default function ProfileFamilyView({
           <div className="flex items-center justify-between">
             <div>
               <div className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Вы в семье у {familyHost.name}
+                <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> {t('profile.inFamilyOf')} {familyHost.name}
               </div>
               <div className="text-[11px] text-indigo-700 dark:text-indigo-400/80 mt-0.5">{familyHost.email}</div>
             </div>
             <button
               type="button"
               onClick={() => {
-                if (window.confirm(`Выйти из семьи пользователя ${familyHost.name}?`)) {
+                if (window.confirm(t('profile.leaveFamilyConfirm', { name: familyHost.name }))) {
                   onLeaveFamily();
                 }
               }}
               className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-900/60 px-3 py-1.5 rounded-xl transition"
             >
-              <DoorOpen className="w-3.5 h-3.5" /> Выйти из семьи
+              <DoorOpen className="w-3.5 h-3.5" /> {t('profile.leaveFamily')}
             </button>
           </div>
 
           <label className="flex items-center justify-between bg-white dark:bg-slate-900 rounded-2xl p-3 border border-indigo-200/70 dark:border-indigo-900/60 cursor-pointer transition-colors">
             <div className="pr-3">
-              <div className="text-xs font-bold text-slate-900 dark:text-slate-100">Синхронизировать моё меню с главой семьи</div>
+              <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('profile.syncMyMenu')}</div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                Блюда будут обновляться от <b>{familyHost.name}</b>, а вес порций и КБЖУ останутся строго по вашим параметрам.
+                {t('profile.syncMyMenuDesc', { name: familyHost.name })}
               </div>
             </div>
             <input
@@ -200,25 +200,25 @@ export default function ProfileFamilyView({
       {pendingRequests?.length > 0 && (
         <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-3xl p-4 space-y-3 transition-colors">
           <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold text-sm">
-            <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" /> Запросы на доступ к вашему меню
+            <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" /> {t('profile.accessRequests')}
           </div>
           {pendingRequests.map((req) => (
             <div key={req.id} className="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-amber-200/70 dark:border-amber-900/60 space-y-2 transition-colors">
               <p className="text-xs text-slate-700 dark:text-slate-300">
-                Пользователь <b>{req.fromName}</b> ({req.fromEmail}) приглашает вас в семью для общего списка покупок.
+                {t('profile.requestDesc', { name: req.fromName, email: req.fromEmail })}
               </p>
               <div className="flex gap-2">
                 <button
                   onClick={() => onRespondToRequest(req, true, true)}
                   className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"
                 >
-                  <Check className="w-4 h-4" /> Вступить
+                  <Check className="w-4 h-4" /> {t('profile.acceptRequest')}
                 </button>
                 <button
                   onClick={() => onRespondToRequest(req, false, false)}
                   className="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1"
                 >
-                  <ShieldOff className="w-4 h-4" /> Отклонить
+                  <ShieldOff className="w-4 h-4" /> {t('profile.rejectRequest')}
                 </button>
               </div>
             </div>

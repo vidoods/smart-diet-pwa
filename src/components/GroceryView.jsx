@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ShoppingBag, Users, Check, RotateCcw, CalendarDays } from 'lucide-react';
 import { buildGroceryList } from '../utils/dietEngine';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function GroceryView({
   allIngredients,
@@ -14,6 +15,7 @@ export default function GroceryView({
   onToggleItem,
   onClearChecked
 }) {
+  const { t } = useLanguage();
   // Собираем список участников для расчета корзины (я + выбранные члены семьи)
   const participants = useMemo(() => {
     const list = [myParticipant];
@@ -52,9 +54,9 @@ export default function GroceryView({
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base">Список покупок</h2>
+              <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base">{t('grocery.title')}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Куплено {boughtCount} из {items.length} позиций
+                {t('grocery.boughtOf', { bought: boughtCount, total: items.length })}
               </p>
             </div>
           </div>
@@ -63,7 +65,7 @@ export default function GroceryView({
               onClick={onClearChecked}
               className="tap-spring inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Сбросить
+              <RotateCcw className="w-3.5 h-3.5" /> {t('grocery.reset')}
             </button>
           )}
         </div>
@@ -71,7 +73,7 @@ export default function GroceryView({
         {/* Выбор количества дней */}
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-            <CalendarDays className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> На сколько дней закупаем:
+            <CalendarDays className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {t('grocery.daysLabel')}
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -84,7 +86,7 @@ export default function GroceryView({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                {d}д
+                {d}{t('grocery.daysShort')}
               </button>
             ))}
           </div>
@@ -93,11 +95,11 @@ export default function GroceryView({
         {/* Выбор участников (Я + члены семьи) */}
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-            <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Для кого считать порции:
+            <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {t('grocery.forWhom')}
           </div>
           <div className="flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">
-              <Check className="w-3.5 h-3.5" /> {myParticipant.profile.name} (Я)
+              <Check className="w-3.5 h-3.5" /> {myParticipant.profile.name} ({t('grocery.meLabel')})
             </span>
 
             {familyMembers.map((member) => {
@@ -115,7 +117,7 @@ export default function GroceryView({
                   {isOn && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
                   {member.profile.name}
                   <span className="text-[10px] opacity-70">
-                    ({member.type === 'linked' && member.useMemberMeals ? 'свое меню' : 'общ. меню'})
+                    ({member.type === 'linked' && member.useMemberMeals ? t('grocery.ownMenu') : t('grocery.sharedMenu')})
                   </span>
                 </button>
               );
@@ -127,7 +129,7 @@ export default function GroceryView({
       {/* Список продуктов по отделам */}
       {grouped.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center border border-slate-200/80 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400 transition-colors">
-          Выберите блюда во вкладке «Меню», чтобы сформировать список продуктов.
+          {t('grocery.emptyHint')}
         </div>
       ) : (
         grouped.map(([category, categoryItems]) => (

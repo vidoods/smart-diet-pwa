@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { UserPlus, Link2, Copy, Trash2, RefreshCw } from 'lucide-react';
 import { calculateProfileMetrics } from '../../utils/dietEngine';
 import ManualMemberForm from './ManualMemberForm';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function FamilyMembersSection({
   manualMembers,
@@ -12,6 +13,7 @@ export default function FamilyMembersSection({
   onRemoveLinkedMember,
   onCreateInviteLink
 }) {
+  const { t } = useLanguage();
   const [showManualForm, setShowManualForm] = useState(false);
   const [inviteUrl, setInviteUrl] = useState('');
   const [copied, setCopied] = useState(false);
@@ -38,7 +40,7 @@ export default function FamilyMembersSection({
     <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Семья (для списка покупок)
+          <UserPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> {t('profile.familyTitle')}
         </h3>
       </div>
 
@@ -49,7 +51,7 @@ export default function FamilyMembersSection({
           onClick={() => setShowManualForm(!showManualForm)}
           className="tap-spring py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-200 dark:border-emerald-800/60 transition"
         >
-          <UserPlus className="w-4 h-4" /> Добавить вручную
+          <UserPlus className="w-4 h-4" /> {t('profile.addManual')}
         </button>
         <button
           type="button"
@@ -57,7 +59,7 @@ export default function FamilyMembersSection({
           disabled={creatingInvite}
           className="tap-spring py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 border border-transparent dark:border-slate-700 transition"
         >
-          <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Пригласить по ссылке
+          <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> {t('profile.inviteByLink')}
         </button>
       </div>
 
@@ -65,7 +67,7 @@ export default function FamilyMembersSection({
       {inviteUrl && (
         <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 space-y-2">
           <p className="text-[11px] text-slate-600 dark:text-slate-300">
-            Отправьте эту ссылку члену семьи. После входа подтянутся его параметры для расчёта порций и покупок:
+            {t('profile.inviteLinkDesc')}
           </p>
           <div className="flex items-center gap-2">
             <input
@@ -79,7 +81,7 @@ export default function FamilyMembersSection({
               onClick={handleCopyInvite}
               className="tap-spring px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 shrink-0"
             >
-              <Copy className="w-3.5 h-3.5" /> {copied ? 'Скопировано' : 'Копия'}
+              <Copy className="w-3.5 h-3.5" /> {copied ? t('profile.copied') : t('profile.copy')}
             </button>
           </div>
         </div>
@@ -100,7 +102,7 @@ export default function FamilyMembersSection({
       <div className="space-y-3">
         {manualMembers.length === 0 && linkedMembers.length === 0 ? (
           <p className="text-xs text-slate-400 dark:text-slate-500 text-center py-2">
-            Пока никто не добавлен. Вы можете добавить близких вручную или пригласить по ссылке.
+            {t('profile.emptyFamily')}
           </p>
         ) : (
           <>
@@ -114,10 +116,10 @@ export default function FamilyMembersSection({
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                       {m.profile.name}{' '}
-                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">(ручной профиль)</span>
+                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">({t('profile.manualProfile')})</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {m.profile.weight} кг • {m.profile.height} см • Норма {mm?.targetKcal} ккал
+                      {m.profile.weight} {t('common.kg')} • {m.profile.height} {t('common.cm')} • {t('profile.norma')} {mm?.targetKcal} {t('common.kcal')}
                     </div>
                   </div>
                   <button
@@ -141,30 +143,30 @@ export default function FamilyMembersSection({
                     <div>
                       <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                         {m.profile.name}{' '}
-                        <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">(подключён)</span>
+                        <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">({t('profile.linked')})</span>
                       </div>
                       <div className="text-[11px] text-emerald-800/80 dark:text-emerald-400/80">
-                        {m.profile.weight} кг • {m.profile.height} см • Норма {mm?.targetKcal} ккал
+                        {m.profile.weight} {t('common.kg')} • {m.profile.height} {t('common.cm')} • {t('profile.norma')} {mm?.targetKcal} {t('common.kcal')}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`Удалить ${m.profile.name} из семьи?`)) {
+                        if (window.confirm(t('profile.removeMemberConfirm', { name: m.profile.name }))) {
                           onRemoveLinkedMember(m.id);
                         }
                       }}
-                      title="Удалить члена семьи"
+                      title={t('profile.removeMemberTitle')}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-900/60 px-2.5 py-1.5 rounded-xl transition"
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Удалить
+                      <Trash2 className="w-3.5 h-3.5" /> {t('profile.removeMember')}
                     </button>
                   </div>
 
                   {/* Подтягивать ли индивидуальный выбор блюд */}
                   <label className="flex items-center justify-between bg-white/90 dark:bg-slate-900/90 rounded-xl px-3 py-2 border border-emerald-200/60 dark:border-emerald-800/50 cursor-pointer transition-colors">
                     <span className="text-[11px] text-slate-700 dark:text-slate-300 font-medium pr-2">
-                      Подтягивать выбор блюд от <b>{m.profile.name}</b> в моё меню и покупки (если отличается)
+                      {t('profile.pullMeals', { name: m.profile.name })}
                     </span>
                     <input
                       type="checkbox"
@@ -178,12 +180,12 @@ export default function FamilyMembersSection({
                   <label className="flex items-center justify-between bg-white/90 dark:bg-slate-900/90 rounded-xl px-3 py-2 border border-emerald-200/60 dark:border-emerald-800/50 cursor-pointer transition-colors">
                     <div className="pr-2">
                       <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1">
-                        <RefreshCw className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Синхронизировать моё меню в профиль <b>{m.profile.name}</b>
+                        <RefreshCw className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> {t('profile.pushMenu', { name: m.profile.name })}
                       </div>
                       <div className="text-[10px] text-slate-400 dark:text-slate-500">
                         {m.allowHostMenuSync
-                          ? 'Участник разрешил синхронизацию меню'
-                          : 'Ожидает разрешения синхронизации в профиле участника'}
+                          ? t('profile.pushMenuAllowed')
+                          : t('profile.pushMenuPending')}
                       </div>
                     </div>
                     <input

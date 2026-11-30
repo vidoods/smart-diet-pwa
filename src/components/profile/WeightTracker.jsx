@@ -455,14 +455,17 @@ export default function WeightTracker({
               <div className="mt-2 p-2 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center justify-between text-xs">
                 <div>
                   <span className="font-bold text-emerald-800 dark:text-emerald-300">
-                    {activePoint.weight} кг
+                    {activePoint.weight} {t('common.kg')}
                   </span>
                   <span className="text-slate-500 dark:text-slate-400 ml-2">
-                    {new Date(activePoint.date).toLocaleDateString('ru-RU', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric'
-                    })}
+                    {new Date(activePoint.date).toLocaleDateString(
+                      language === 'uk' ? 'uk-UA' : language === 'en' ? 'en-US' : 'ru-RU',
+                      {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                      }
+                    )}
                   </span>
                   {activePoint.note && (
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 italic">
@@ -555,7 +558,7 @@ export default function WeightTracker({
 
                   <button
                     type="button"
-                    title="Удалить запись"
+                    title={t('common.delete')}
                     onClick={() => onDeleteEntry(entry.id)}
                     className="opacity-40 group-hover/item:opacity-100 hover:text-rose-500 text-slate-400 p-1 transition shrink-0"
                   >

@@ -34,8 +34,8 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Функция получения перевода по ключу (например: t('nav.menu'))
-  const t = (path, fallback = '') => {
+  // Функция получения перевода по ключу (например: t('nav.menu') или t('grocery.boughtOf', { bought: 2, total: 5 }))
+  const t = (path, paramsOrFallback = '') => {
     const keys = path.split('.');
     let cur = translations[language];
     for (const k of keys) {
@@ -48,12 +48,21 @@ export function LanguageProvider({ children }) {
           if (ruCur && ruCur[rk] !== undefined) {
             ruCur = ruCur[rk];
           } else {
-            return fallback || path;
+            return typeof paramsOrFallback === 'string' ? (paramsOrFallback || path) : path;
           }
         }
-        return ruCur;
+        cur = ruCur;
+        break;
       }
     }
+
+    if (typeof cur === 'string' && paramsOrFallback && typeof paramsOrFallback === 'object') {
+      return Object.entries(paramsOrFallback).reduce(
+        (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+        cur
+      );
+    }
+
     return cur;
   };
 

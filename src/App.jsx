@@ -106,7 +106,7 @@ export default function App() {
             id: `${Date.now()}_init`,
             weight: Number(newProfile.weight),
             date: new Date().toISOString().slice(0, 10),
-            note: 'Начальный вес'
+            note: t('weight.initialWeightNote')
           };
           saveUserPatch({
             profile: newProfile,
@@ -133,10 +133,10 @@ export default function App() {
         {incomingInvite && (
           <div className="animate-accordion mb-4 bg-emerald-900 text-white rounded-3xl p-4 shadow-lg space-y-3">
             <div className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
-              Семейное приглашение
+              {t('profile.familyInviteTitle')}
             </div>
             <p className="text-sm leading-snug">
-              <b>{incomingInvite.fromName}</b> ({incomingInvite.fromEmail}) приглашает вас в общий список покупок. Ваши порции всегда рассчитываются по вашим индивидуальным параметрам.
+              {t('profile.familyInviteDesc', { name: incomingInvite.fromName, email: incomingInvite.fromEmail })}
             </p>
             <label className="flex items-start gap-2.5 bg-white/10 rounded-2xl p-3 cursor-pointer">
               <input
@@ -146,7 +146,7 @@ export default function App() {
                 className="mt-0.5 rounded accent-emerald-400 w-4 h-4"
               />
               <span className="text-xs text-emerald-100 leading-snug">
-                Разрешить синхронизацию меню с <b>{incomingInvite.fromName}</b> (выбор блюд будет обновляться автоматически, а граммовки останутся вашими)
+                {t('profile.allowSyncLabel', { name: incomingInvite.fromName })}
               </span>
             </label>
             <div className="flex gap-2">
@@ -154,13 +154,13 @@ export default function App() {
                 onClick={() => handleRespondToInvite(incomingInvite, true, inviteAllowMenuSync)}
                 className="tap-spring flex-1 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1"
               >
-                <CheckCircle2 className="w-4 h-4" /> Вступить в семью
+                <CheckCircle2 className="w-4 h-4" /> {t('profile.joinFamily')}
               </button>
               <button
                 onClick={() => handleRespondToInvite(incomingInvite, false, false)}
                 className="tap-spring px-4 py-2.5 rounded-xl bg-white/15 text-white text-xs font-semibold"
               >
-                Отклонить
+                {t('profile.decline')}
               </button>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function App() {
                         id: 'init_legacy',
                         weight: Number(userDoc.profile.weight),
                         date: new Date().toISOString().slice(0, 10),
-                        note: 'Текущий вес'
+                        note: t('weight.current')
                       }
                     ]
                   : []
@@ -264,7 +264,7 @@ export default function App() {
                       id: `${Date.now()}_prof`,
                       weight: Number(weightChange),
                       date: todayStr,
-                      note: 'Обновление профиля'
+                      note: t('weight.profileUpdateNote')
                     }
                   ];
                 }
