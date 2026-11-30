@@ -22,6 +22,7 @@ export default function WeightTracker({
   onDeleteEntry
 }) {
   const { t, language } = useLanguage();
+  const dateLocale = language === 'uk' ? 'uk-UA' : language === 'en' ? 'en-US' : 'ru-RU';
   const [isAdding, setIsAdding] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [newWeight, setNewWeight] = useState(currentWeight ? String(currentWeight) : '');
@@ -439,7 +440,7 @@ export default function WeightTracker({
                         textAnchor={idx === 0 ? 'start' : 'end'}
                         className="fill-slate-400 text-[9px]"
                       >
-                        {new Date(pt.date).toLocaleDateString('ru-RU', {
+                        {new Date(pt.date).toLocaleDateString(dateLocale, {
                           day: 'numeric',
                           month: 'short'
                         })}
@@ -458,14 +459,11 @@ export default function WeightTracker({
                     {activePoint.weight} {t('common.kg')}
                   </span>
                   <span className="text-slate-500 dark:text-slate-400 ml-2">
-                    {new Date(activePoint.date).toLocaleDateString(
-                      language === 'uk' ? 'uk-UA' : language === 'en' ? 'en-US' : 'ru-RU',
-                      {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric'
-                      }
-                    )}
+                    {new Date(activePoint.date).toLocaleDateString(dateLocale, {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric'
+                    })}
                   </span>
                   {activePoint.note && (
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 italic">
@@ -544,7 +542,7 @@ export default function WeightTracker({
                       {entry.weight} {t('common.kg')}
                     </div>
                     <div className="text-[11px] text-slate-400 shrink-0">
-                      {new Date(entry.date).toLocaleDateString(language === 'en' ? 'en-US' : language === 'uk' ? 'uk-UA' : 'ru-RU', {
+                      {new Date(entry.date).toLocaleDateString(dateLocale, {
                         day: 'numeric',
                         month: 'short'
                       })}
