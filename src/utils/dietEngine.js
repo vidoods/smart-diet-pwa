@@ -274,6 +274,51 @@ export function extractFastingDayIngredients(fastDay) {
   return results;
 }
 
+// Базовый справочник сырых продуктов для разгрузочных дней (на эталон 1450 ккал),
+// используется, если в Google Таблице ещё не заведены строки для "Разгрузочный день"
+const DEFAULT_FAST_DAY_INGREDIENTS = {
+  1: [
+    { product: 'Говядина или куриное филе (сырое)', amount: 360, unit: 'г', category: 'Мясо и птица' },
+    { product: 'Свёкла', amount: 130, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Картофель', amount: 90, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Морковь', amount: 60, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Огурцы солёные', amount: 60, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Горошек зелёный консервированный', amount: 40, unit: 'г', category: 'Бакалея и масла' },
+    { product: 'Лук репчатый', amount: 20, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея и масла' },
+    { product: 'Сыр Моцарелла', amount: 120, unit: 'г', category: 'Яйца и молочное' },
+    { product: 'Сметана', amount: 20, unit: 'г', category: 'Яйца и молочное' }
+  ],
+  2: [
+    { product: 'Куриное филе / индейка (сырое)', amount: 350, unit: 'г', category: 'Мясо и птица' },
+    { product: 'Филе белой рыбы (сырое)', amount: 350, unit: 'г', category: 'Рыба и морепродукты' },
+    { product: 'Огурцы', amount: 250, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Помидоры', amount: 250, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Капуста / брокколи', amount: 250, unit: 'г', category: 'Овощи и зелень' }
+  ],
+  3: [
+    { product: 'Куриное филе или филе белой рыбы (сырое)', amount: 700, unit: 'г', category: 'Мясо и птица' },
+    { product: 'Морская капуста', amount: 750, unit: 'г', category: 'Овощи и зелень' }
+  ],
+  4: [
+    { product: 'Яйца куриные', amount: 6, unit: 'шт.', category: 'Яйца и молочное' },
+    { product: 'Кефир или ряженка', amount: 1000, unit: 'мл', category: 'Яйца и молочное' },
+    { product: 'Огурцы', amount: 250, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Помидоры', amount: 250, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Фрукты сезонные', amount: 200, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Хлеб цельнозерновой', amount: 35, unit: 'г', category: 'Крупы и хлеб' }
+  ],
+  5: [
+    { product: 'Огурцы', amount: 350, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Помидоры', amount: 350, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Перец сладкий / зелень', amount: 300, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Яйца куриные', amount: 3, unit: 'шт.', category: 'Яйца и молочное' },
+    { product: 'Ягоды', amount: 200, unit: 'г', category: 'Овощи и зелень' },
+    { product: 'Куриное филе / индейка (сырое)', amount: 270, unit: 'г', category: 'Мясо и птица' },
+    { product: 'Хлеб цельнозерновой', amount: 35, unit: 'г', category: 'Крупы и хлеб' }
+  ]
+};
+
 // Сборка и умное округление общего списка покупок (на 1 человека или всю семью)
   export function buildGroceryList(allIngredients, participants, days = 3, baseKcal = 1450, fastDays = []) {
     const map = new Map();
@@ -305,6 +350,8 @@ export function extractFastingDayIngredients(fastDay) {
 
         if (explicitFastIngs.length > 0) {
           explicitFastIngs.forEach((ing) => addIngredientToMap(ing, scale));
+        } else if (DEFAULT_FAST_DAY_INGREDIENTS[fastNum]) {
+          DEFAULT_FAST_DAY_INGREDIENTS[fastNum].forEach((ing) => addIngredientToMap(ing, scale));
         } else {
           const fd = fastDays.find((d) => Number(d.number) === fastNum) || fastDays[0];
           extractFastingDayIngredients(fd).forEach((ing) => addIngredientToMap(ing, scale));
