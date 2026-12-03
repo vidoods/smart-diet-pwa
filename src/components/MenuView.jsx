@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RefreshCw, CheckCircle2, Flame, Sparkles, ChevronDown, Info, Users } from 'lucide-react';
 import { calculateProfileMetrics, scaleTextWeights, scaleMacros } from '../utils/dietEngine';
 import { useLanguage } from '../context/LanguageContext';
+import { useMenuTranslations } from '../i18n/menu';
 
 const MEAL_SECTIONS = [
   { key: 'breakfast', labelKey: 'menu.breakfast', time: '06:00 – 09:00', accent: 'from-amber-500 to-orange-500' },
@@ -22,7 +23,8 @@ export default function MenuView({
   isSyncing,
   isOffline
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { translateDish } = useMenuTranslations(language);
   const isFastingActive = selected?.mode === 'fasting';
   const [mode, setMode] = useState(() => (isFastingActive ? 'fasting' : 'regular')); // 'regular' | 'fasting'
   // Все блоки приёмов пищи (включая Завтрак) закрыты по умолчанию при открытии страницы
@@ -33,7 +35,7 @@ export default function MenuView({
   if (!metrics) return null;
 
   const { targetKcal, scale } = metrics;
-  const fastDays = menuData?.menu?.fastDays || [];
+  const fastDays = (menuData?.menu?.fastDays || []).map(translateDish);
   const activeFastDay = isFastingActive
     ? fastDays.find((fd) => Number(fd.number) === Number(selected?.fastDay)) || fastDays[0] || null
     : null;
@@ -165,7 +167,7 @@ export default function MenuView({
             </div>
           )}
           {MEAL_SECTIONS.map((sec) => {
-            const dishes = menuData?.menu?.[sec.key] || [];
+            const dishes = (menuData?.menu?.[sec.key] || []).map(translateDish);
             const activeDish = resolveDish(dishes, selected?.[sec.key]);
             const activeNum = Number(activeDish?.number || 0);
             const isOpen = openSection === sec.key;

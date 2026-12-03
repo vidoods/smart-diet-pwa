@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ShoppingBag, Users, Check, RotateCcw, CalendarDays, Sparkles } from 'lucide-react';
 import { buildGroceryList } from '../utils/dietEngine';
 import { useLanguage } from '../context/LanguageContext';
+import { useMenuTranslations } from '../i18n/menu';
 
 export default function GroceryView({
   allIngredients,
@@ -18,7 +19,8 @@ export default function GroceryView({
   onClearChecked,
   onSetMenuMode
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { translateCategory, translateProduct, translateUnit } = useMenuTranslations(language);
   // Собираем список участников для расчета корзины (я + выбранные члены семьи)
   const participants = useMemo(() => {
     const list = [myParticipant];
@@ -39,11 +41,12 @@ export default function GroceryView({
   const grouped = useMemo(() => {
     const groups = {};
     items.forEach((item) => {
-      if (!groups[item.category]) groups[item.category] = [];
-      groups[item.category].push(item);
+      const cat = translateCategory(item.category);
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(item);
     });
-    return Object.entries(groups);
-  }, [items]);
+    return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], language));
+  }, [items, translateCategory, language]);
 
   const boughtCount = items.filter((i) => checkedItems?.[i.key]).length;
 
@@ -190,7 +193,7 @@ export default function GroceryView({
                         className={`text-sm font-medium transition ${isBought ? 'line-through text-slate-400 dark:text-slate-600' : 'text-slate-800 dark:text-slate-200'
                           }`}
                       >
-                        {item.product}
+                        {translateProduct(item.product)}
                       </span>
                     </div>
                     <span
@@ -199,7 +202,7 @@ export default function GroceryView({
                           : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                         }`}
                     >
-                      {item.amount} {item.unit}
+                      {item.amount} {translateUnit(item.unit)}
                     </span>
                   </button>
                 );

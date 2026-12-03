@@ -66,7 +66,7 @@ export function calculateProfileMetrics(profile, baseKcal = 1450) {
 // Динамически пересчитывает граммовки внутри текста блюда с округлением до 5 г/мл
 export function scaleTextWeights(text, scale) {
   if (!text || !scale) return text || '';
-  return text.replace(/(\d+)\s*(г|гр|мл)\b/gi, (_, num, unit) => {
+  return text.replace(/(\d+)\s*(г|гр|мл|g|ml)(?=$|[\s,.;:)!?–—-])/gi, (_, num, unit) => {
     const raw = Number(num) * scale;
     const rounded = Math.max(5, Math.round(raw / 5) * 5);
     return `${rounded} ${unit}`;
