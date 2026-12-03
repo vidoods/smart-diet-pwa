@@ -74,9 +74,9 @@ export default function ProfileFamilyView({
 
         <div className="grid grid-cols-3 gap-2 bg-slate-100 dark:bg-slate-950/80 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-800/80">
           {[
-            { id: 'ru', label: '🇷🇺 Русский' },
-            { id: 'uk', label: '🇺🇦 Українська' },
-            { id: 'en', label: '🇬🇧 English' }
+            { id: 'ru', flag: '🇷🇺', label: t('profile.langRu') },
+            { id: 'uk', flag: '🇺🇦', label: t('profile.langUk') },
+            { id: 'en', flag: '🇬🇧', label: t('profile.langEn') }
           ].map((l) => (
             <button
               key={l.id}
@@ -88,7 +88,7 @@ export default function ProfileFamilyView({
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              {l.label}
+              {l.flag} {l.label}
             </button>
           ))}
         </div>
